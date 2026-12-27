@@ -49,8 +49,7 @@ public final class JmhReader {
         || !benchmarkNode.isTextual()
         || modeNode == null
         || !modeNode.isTextual()
-        || paramsNode == null
-        || !paramsNode.isObject()
+        || (paramsNode != null && !paramsNode.isObject())
         || primaryMetricNode == null
         || !primaryMetricNode.isObject()) {
       throw new JmhFormatException("not a JMH result file");
@@ -68,6 +67,9 @@ public final class JmhReader {
 
   private static Map<String, String> parseParams(JsonNode paramsNode) {
     Map<String, String> params = new HashMap<>();
+    if (paramsNode == null) {
+      return params;
+    }
     for (Map.Entry<String, JsonNode> entry : paramsNode.properties()) {
       JsonNode valueNode = entry.getValue();
       if (!valueNode.isTextual()) {
@@ -80,12 +82,22 @@ public final class JmhReader {
 
   private static List<Double> parseRawData(JsonNode rawDataNode) {
     List<Double> rawData = new ArrayList<>();
-    for (JsonNode valueNode : rawDataNode) {
-      if (!valueNode.isNumber()) {
-        throw new JmhFormatException("not a JMH result file");
+    for (JsonNode forkNode : rawDataNode) {
+      if (forkNode.isArray()) {
+        for (JsonNode valueNode : forkNode) {
+          rawData.add(numberValue(valueNode));
+        }
+      } else {
+        rawData.add(numberValue(forkNode));
       }
-      rawData.add(valueNode.asDouble());
     }
     return rawData;
+  }
+
+  private static double numberValue(JsonNode valueNode) {
+    if (!valueNode.isNumber()) {
+      throw new JmhFormatException("not a JMH result file");
+    }
+    return valueNode.asDouble();
   }
 }

@@ -55,6 +55,34 @@ class JmhReaderTest {
     assertEquals("not a JMH result file", ex.getMessage());
   }
 
+  /** Real JMH 1.37 output: {@code rawData} is one inner array per fork, one value per iteration. */
+  @Test
+  void flattensNestedRawDataPerFork() throws Exception {
+    Path file = Path.of(getClass().getResource("/fixtures/jmh-real-nested.json").toURI());
+
+    List<JmhResult> results = JmhReader.read(file);
+    assertEquals(2, results.size());
+    assertEquals("bench.Bench.mul", results.get(0).benchmark());
+    assertTrue(results.get(0).params().isEmpty());
+    assertEquals(
+        List.of(1859994937.409735, 2019958518.9268298, 1952171482.733707, 1959323299.1857598),
+        results.get(0).rawData());
+    assertEquals("bench.Bench.add", results.get(1).benchmark());
+    assertEquals(
+        List.of(0.5802079257549101, 0.5109084223861872, 0.49041373174810404, 0.4860973903821855),
+        results.get(1).rawData());
+  }
+
+  @Test
+  void rejectsNonNumberInsideNestedRawData() throws IOException {
+    Path file = tempDir.resolve("bad-nested-raw.json");
+    Files.writeString(
+        file,
+        "[{\"benchmark\":\"x\",\"mode\":\"avgt\",\"params\":{},\"primaryMetric\":{\"rawData\":[[\"a\"]]}}]");
+    JmhFormatException ex = assertThrows(JmhFormatException.class, () -> JmhReader.read(file));
+    assertEquals("not a JMH result file", ex.getMessage());
+  }
+
   @Test
   void rejectsNonObjectElement() throws IOException {
     Path file = tempDir.resolve("non-object.json");
