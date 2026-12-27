@@ -1,0 +1,14 @@
+[
+  {
+    "benchmark": "com.example.MyBenchmark.test",
+    "mode": "avgt",
+    "params": {"param1": "value1"},
+    "primaryMetric": {"rawData": [1.0, 2.0, 3.0, 4.0, 5.0]}
+  },
+  {
+    "benchmark": "com.example.MyBenchmark.test2",
+    "mode": "thrpt",
+    "params": {},
+    "primaryMetric": {"rawData": [100.0, 110.0, 120.0, 130.0, 140.0]}
+  }
+]

@@ -1,0 +1,8 @@
+[
+  {
+    "benchmark": "com.example.MyBenchmark.test",
+    "mode": "avgt",
+    "params": {},
+    "primaryMetric": {"rawData": [1.0, 2.0, 3.0]}
+  }
+]

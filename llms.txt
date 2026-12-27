@@ -1,16 +1,15 @@
 # jmh-regression-report
 
-> Compares two JMH result files and marks real regressions with a significance test, a minimum change and an exit code for CI Maven artifact `io.github.trysac:jmh-regression-report`, Java package
-> `io.github.trysac.jmh_regression_report`, MIT licensed, Java >= 21, standard library only.
+> Compares two JMH result files and marks real regressions with a significance test, a minimum change and an exit code for CI. Maven artifact `io.github.trysac:jmh-regression-report`, Java package `io.github.trysac.jmh_regression_report`, MIT licensed, Java >= 21, Jackson Databind as the only external dependency.
 
 ## Docs
 
 - [README](README.md): problem, install, usage example
-- [AGENTS](AGENTS.md): commands, folder map, conventions, limits
 - [Architecture](docs/ARCHITECTURE.md): shape of the library and its public API
-- [Testing](docs/TESTING.md): how to run and extend the tests
+- [Testing](docs/TESTING.md): tests that exist and what they cover
+- [Security](docs/SECURITY.md): threat model and limits
+- [Project](docs/PROJECT.md): objective, scope and out-of-scope
 
 ## Optional
 
 - [Stack](docs/STACK.md): tools used and discarded
-- [Changelog](CHANGELOG.md): release history
