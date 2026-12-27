@@ -4,21 +4,16 @@
 
 | Tool | Why |
 |---|---|
-| Java 21 (LTS) | `maven.compiler.release` 21; records, pattern matching and the single-file launcher for scripts. |
-| Maven | The standard Java build; every plugin pinned to an exact version in `pom.xml`. |
-| google-java-format (Spotless) | One canonical layout, no options to argue about; Spotless runs it from Maven. |
-| javac `-Xlint:all` + Error Prone | Compiler warnings and Error Prone's bug patterns, both as errors; doclint on the public API. |
-| JUnit 5 + jqwik | Example-based and property-based tests on the JUnit Platform. |
-| JaCoCo | Line coverage of the library; the gate reads its CSV report. |
-| Semgrep CE + OSV-Scanner | The factory's own rules; OSV advisories over Maven's resolved artifacts and over `pom.xml`. |
-| gitleaks | Secret scanning locally and in CI. |
-| GitHub Actions + Dependabot | Thin CI wrapper over the local gates; weekly dependency updates. |
+| Java 21 (LTS) | The code uses records, switch expressions and collection factory methods; the specification requires Java >= 21. |
+| Maven | The documented build and test commands are `mvn package` and `mvn test`; packaging produces an executable jar. |
+| Jackson Databind | Used by `JmhReader` to parse JMH JSON and by `Cli` to write JSON output. It is the only allowed dependency (`>=2.20,<3`). |
+| JUnit 5 | The tests use JUnit Jupiter assertions, `@Test`, `@BeforeAll` and `@TempDir`. |
 
 ## Discarded
 
 | Tool | Why not |
 |---|---|
-| Gradle | Maven's declarative `pom.xml` is simpler to keep factory-owned; Gradle builds are code. |
-| Checkstyle / SpotBugs | google-java-format fixes layout and Error Prone covers the bug patterns at compile time. |
-| OWASP dependency-check | Needs the NVD database (a large download with an API key); OSV covers Maven advisories. |
-| Shell scripts for gates | Not portable to Windows; the gates are a Java program in `scripts/Check.java`. |
+| jqwik | No property-based tests are present in the repository; the suite is example-based JUnit 5. |
+| JaCoCo | No coverage report or coverage gate is present in the source tree. |
+| Checkstyle / SpotBugs | Not referenced by the source or tests in this repository. |
+| Shell scripts for gates | No shell script is used by the source or tests. |

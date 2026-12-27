@@ -1,53 +1,92 @@
 # jmh-regression-report
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/u606-jmh-regression-report/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/u606-jmh-regression-report/actions/workflows/ci.yml)
+Two benchmark runs always differ, and a plain percentage cannot tell noise from a regression. This tool reads the JSON files produced by JMH, compares the raw samples with Welch's t-test and reports a regression only when the change is both statistically significant and large enough.
 
-Compares two JMH result files and marks real regressions with a significance test, a minimum change and an exit code for CI
+## Features
 
-## Problem
+- Reads JMH JSON result files containing `benchmark`, `mode`, `params` and `primaryMetric.rawData`.
+- Pairs benchmarks by benchmark name, mode and parameters.
+- Computes the two-tailed p-value of Welch's t-test from the raw samples.
+- Marks a result as `REGRESSION` only when the p-value is below `alpha` and the relative change is at least `minChange`.
+- For `thrpt`, lower values are worse; for `avgt`, `sample`, `ss` and any other mode, higher values are worse.
+- Lists benchmarks found in only one file as `ADDED` or `REMOVED`; these are never marked as regressions.
+- Returns `INCONCLUSIVE` with the reason `needs at least 2 samples` when either side has fewer than 2 raw samples.
+- Produces text, Markdown or JSON output and uses exit codes for CI: 0 no regression, 1 regression, 2 error.
+- Uses Jackson Databind as its only external runtime dependency.
 
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+## Installation
 
-## Install
+This project is not published to Maven Central. Install from the repository:
 
-Maven coordinates `io.github.trysac:jmh-regression-report`. Until it is published to Maven Central, build
-it from a release tag with `mvn install`, then declare:
-
-```xml
-<dependency>
-  <groupId>io.github.trysac</groupId>
-  <artifactId>jmh-regression-report</artifactId>
-  <version>0.1.0</version>
-</dependency>
+```bash
+git clone https://github.com/Trysac/u606-jmh-regression-report.git
+cd u606-jmh-regression-report
+mvn package
 ```
 
-Requires Java 21 or newer. No dependencies outside the standard library.
+The executable jar is created at `target/jmh-regression-report-0.1.0.jar`.
 
 ## Usage
 
+### As a library
+
 ```java
-import io.github.trysac.jmh_regression_report.Text;
+import io.github.trysac.jmh_regression_report.*;
+import java.nio.file.Path;
 
-// normalize trims surrounding whitespace and lower-cases the text.
-String name = Text.normalize("  Hello World "); // "hello world"
-
-// Blank input is rejected explicitly instead of returning an empty string.
-Text.normalize("   "); // throws BlankInputException ("input is blank")
+class Demo {
+  public static void main(String[] a) throws Exception {
+    var base = JmhReader.read(Path.of("base.json"));
+    var results = new Comparison(0.05, 0.05).compare(base, JmhReader.read(Path.of("new.json")));
+    for (var r : results) System.out.println(r);
+  }
+}
 ```
 
-## Documentation
+Public API summary:
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+- `JmhReader.read(Path)` returns `List<JmhResult>`. It throws `IOException` when the file cannot be read and `JmhFormatException` with the message `not a JMH result file` when the JSON is not a valid JMH result file. The root must be a JSON array, and each entry must have textual `benchmark` and `mode`, an object `params` with textual values, and an object `primaryMetric` with a numeric `rawData` array.
+- `JmhResult(benchmark, mode, params, rawData)` stores the parsed benchmark configuration; it defensively copies `params` and `rawData`.
+- `WelchTest.pValue(double[] sample1, double[] sample2)` returns the two-tailed p-value clamped to [0, 1]. It throws `IllegalArgumentException` when either sample has fewer than 2 observations. If the combined variance denominator is zero, it returns 1.0 when the means are equal and 0.0 otherwise.
+- `Comparison(double alpha, double minChange)` compares two result lists with `compare(List<JmhResult>, List<JmhResult>)` and returns `List<ComparisonResult>`.
+- `ComparisonResult` exposes `status`, `benchmark`, `mode`, `params`, `baseRawData`, `currentRawData`, `pValue`, `relativeChange` and `reason`.
+- `ComparisonStatus` is one of `UNCHANGED`, `REGRESSION`, `ADDED`, `REMOVED`, `INCONCLUSIVE`.
+- Relative change is computed in the worse direction. If the base mean is zero, the result is 0.0 when the current mean is also zero and positive infinity when the current mean is non-zero.
+
+### As a command-line tool
+
+```bash
+java -jar target/jmh-regression-report-0.1.0.jar base.json new.json --format text
+java -jar target/jmh-regression-report-0.1.0.jar base.json new.json --format markdown
+java -jar target/jmh-regression-report-0.1.0.jar base.json new.json --format json
+```
+
+Options:
+
+- `--format text|markdown|json` (default: `text`)
+- `--alpha <value>` (significance level, default: `0.05`)
+- `--min-change <value>` (minimum relative change, default: `0.05`)
+
+Exit codes:
+
+- `0`: no regressions
+- `1`: at least one regression
+- `2`: error reading files or invalid arguments
 
 ## How to verify
 
-Run `make ci` from the repository root. It runs the same gate as the factory and CI, and it must pass before a pull request.
+Run the test suite:
 
-## License
+```bash
+mvn test
+```
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+The tests use fixtures from `src/test/resources/fixtures/`; `CliProcessTest` assembles a runnable jar from the compiled classes and runtime dependencies and launches it with `java -jar`.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Security](docs/SECURITY.md)
+- [Testing](docs/TESTING.md)
+- [Project record](docs/PROJECT.md)
+- [Stack](docs/STACK.md)

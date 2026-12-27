@@ -1,0 +1,14 @@
+[
+  {
+    "benchmark": "com.example.MyBenchmark.test",
+    "mode": "avgt",
+    "params": {},
+    "primaryMetric": {"rawData": [1.0, 2.0, 3.0]}
+  },
+  {
+    "benchmark": "com.example.MyBenchmark.removed",
+    "mode": "avgt",
+    "params": {},
+    "primaryMetric": {"rawData": [4.0, 5.0, 6.0]}
+  }
+]
